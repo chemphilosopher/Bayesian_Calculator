@@ -1,0 +1,12 @@
+# Bayesian Calculator Requirements
+# Python 3.7+
+
+# No external dependencies required for core functionality
+# The calculator uses only Python standard library
+
+# Optional: For development and testing
+# pytest>=7.0.0
+# pytest-cov>=3.0.0
+
+# Optional: For enhanced CLI experience
+# colorama>=0.4.6  # For colored terminal output on Windows
