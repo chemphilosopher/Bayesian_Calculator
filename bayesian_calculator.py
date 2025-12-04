@@ -341,23 +341,26 @@ class BayesianCalculator:
 
 
 def main():
-    """
-    Demonstration of the Bayesian Calculator.
-    """
+    """Demonstration of the Bayesian Calculator."""
     calc = BayesianCalculator(precision=4)
 
-    print("=" * 60)
-    print("Bayesian Calculator - Demonstration")
-    print("=" * 60)
+    width = 60
+    line = "─" * width
+
+    print()
+    print(line)
+    print()
+    print("  Bayesian Calculator — Quick Demo")
+    print()
+    print(line)
 
     # Example 1: Medical test
-    print("\n1. Medical Test Example")
-    print("-" * 60)
-    print("A disease affects 1% of the population.")
-    print("Test accuracy: 90% (true positive rate)")
-    print("False positive rate: 5%")
-    print("\nQuestion: If someone tests positive, what's the probability")
-    print("they actually have the disease?")
+    print("\n  1. Medical Test")
+    print()
+    print("  A disease affects 1% of the population.")
+    print("  Test: 90% true positive, 5% false positive.")
+    print()
+    print("  If you test positive, what's the probability you have it?")
 
     posterior = calc.bayes_theorem_with_complement(
         prior=0.01,
@@ -365,31 +368,34 @@ def main():
         likelihood_complement=0.05
     )
 
-    print(f"\nAnswer: {calc.format_result(posterior, as_percentage=True, decimal_places=2)}")
+    print(f"\n  → {calc.format_result(posterior, as_percentage=True, decimal_places=2)}")
 
     # Example 2: Multiple hypotheses
-    print("\n\n2. Multiple Hypotheses Example")
-    print("-" * 60)
-    print("Three boxes: Red (25%), Green (25%), Blue (50%)")
-    print("Likelihood of drawing a gold coin from each:")
-    print("  Red: 80%, Green: 50%, Blue: 30%")
-    print("\nQuestion: If you draw a gold coin, what's the probability")
-    print("it came from each box?")
+    print()
+    print(line)
+    print("\n  2. Multiple Hypotheses")
+    print()
+    print("  Three boxes: Red (25%), Green (25%), Blue (50%)")
+    print("  Gold coin probability: Red 80%, Green 50%, Blue 30%")
+    print()
+    print("  You drew a gold coin. Which box was it from?")
 
     priors = [0.25, 0.25, 0.50]
     likelihoods = [0.8, 0.5, 0.3]
     posteriors = calc.bayes_multiple_hypotheses(priors, likelihoods)
 
-    print("\nPosterior probabilities:")
+    print()
     for box, prob in zip(["Red", "Green", "Blue"], posteriors):
-        print(f"  {box}: {calc.format_result(prob, as_percentage=True, decimal_places=2)}")
+        print(f"  → {box}: {calc.format_result(prob, as_percentage=True, decimal_places=2)}")
 
     # Example 3: Sequential updating
-    print("\n\n3. Sequential Bayesian Update Example")
-    print("-" * 60)
-    print("Initial belief: 50% chance of rain")
-    print("Evidence 1: Dark clouds (80% if rain, 20% if no rain)")
-    print("Evidence 2: Wind picks up (90% if rain, 30% if no rain)")
+    print()
+    print(line)
+    print("\n  3. Sequential Update")
+    print()
+    print("  Initial belief: 50% chance of rain")
+    print("  Evidence 1: Dark clouds (80% if rain, 20% if dry)")
+    print("  Evidence 2: Wind picks up (90% if rain, 30% if dry)")
 
     updates = calc.sequential_update(
         initial_prior=0.5,
@@ -397,10 +403,13 @@ def main():
         likelihood_complements=[0.2, 0.3]
     )
 
-    print(f"\nAfter seeing dark clouds: {calc.format_result(updates[0], as_percentage=True, decimal_places=2)}")
-    print(f"After wind picks up: {calc.format_result(updates[1], as_percentage=True, decimal_places=2)}")
+    print()
+    print(f"  → After dark clouds: {calc.format_result(updates[0], as_percentage=True, decimal_places=2)}")
+    print(f"  → After wind picks up: {calc.format_result(updates[1], as_percentage=True, decimal_places=2)}")
 
-    print("\n" + "=" * 60)
+    print()
+    print(line)
+    print()
 
 
 if __name__ == "__main__":

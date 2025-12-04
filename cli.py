@@ -2,16 +2,118 @@
 """
 Interactive CLI for Bayesian Calculator
 
-Provides a user-friendly command-line interface for performing Bayesian calculations.
+A professional command-line interface for performing Bayesian probability calculations.
 """
 
 import sys
 from typing import Optional, List
+
+try:
+    from colorama import init, Fore, Style
+    init()
+    HAS_COLOR = True
+except ImportError:
+    HAS_COLOR = False
+    class Fore:
+        CYAN = YELLOW = GREEN = RED = WHITE = BLUE = MAGENTA = RESET = ""
+    class Style:
+        BRIGHT = DIM = RESET_ALL = ""
+
 from bayesian_calculator import BayesianCalculator
+
+
+class Theme:
+    """UI theme configuration."""
+
+    # Box drawing characters
+    TOP_LEFT = "╭"
+    TOP_RIGHT = "╮"
+    BOTTOM_LEFT = "╰"
+    BOTTOM_RIGHT = "╯"
+    HORIZONTAL = "─"
+    VERTICAL = "│"
+    TEE_RIGHT = "├"
+    TEE_LEFT = "┤"
+
+    # Widths
+    WIDTH = 60
+    INNER_WIDTH = WIDTH - 4
+
+    # Colors (graceful fallback if colorama not installed)
+    @staticmethod
+    def accent(text: str) -> str:
+        return f"{Fore.CYAN}{text}{Fore.RESET}" if HAS_COLOR else text
+
+    @staticmethod
+    def highlight(text: str) -> str:
+        return f"{Fore.YELLOW}{text}{Fore.RESET}" if HAS_COLOR else text
+
+    @staticmethod
+    def success(text: str) -> str:
+        return f"{Fore.GREEN}{text}{Fore.RESET}" if HAS_COLOR else text
+
+    @staticmethod
+    def error(text: str) -> str:
+        return f"{Fore.RED}{text}{Fore.RESET}" if HAS_COLOR else text
+
+    @staticmethod
+    def dim(text: str) -> str:
+        return f"{Style.DIM}{text}{Style.RESET_ALL}" if HAS_COLOR else text
+
+    @staticmethod
+    def bold(text: str) -> str:
+        return f"{Style.BRIGHT}{text}{Style.RESET_ALL}" if HAS_COLOR else text
+
+
+class UI:
+    """UI rendering utilities."""
+
+    @staticmethod
+    def box_top() -> str:
+        return f"{Theme.TOP_LEFT}{Theme.HORIZONTAL * (Theme.WIDTH - 2)}{Theme.TOP_RIGHT}"
+
+    @staticmethod
+    def box_bottom() -> str:
+        return f"{Theme.BOTTOM_LEFT}{Theme.HORIZONTAL * (Theme.WIDTH - 2)}{Theme.BOTTOM_RIGHT}"
+
+    @staticmethod
+    def box_divider() -> str:
+        return f"{Theme.TEE_RIGHT}{Theme.HORIZONTAL * (Theme.WIDTH - 2)}{Theme.TEE_LEFT}"
+
+    @staticmethod
+    def box_line(text: str = "", align: str = "left") -> str:
+        # Calculate visible length (strip ANSI codes for padding)
+        import re
+        visible_text = re.sub(r'\x1b\[[0-9;]*m', '', text)
+        padding = Theme.INNER_WIDTH - len(visible_text)
+
+        if align == "center":
+            left_pad = padding // 2
+            right_pad = padding - left_pad
+            content = " " * left_pad + text + " " * right_pad
+        elif align == "right":
+            content = " " * padding + text
+        else:
+            content = text + " " * padding
+
+        return f"{Theme.VERTICAL} {content} {Theme.VERTICAL}"
+
+    @staticmethod
+    def divider_light() -> str:
+        return Theme.dim("·" * Theme.WIDTH)
+
+    @staticmethod
+    def section_header(title: str) -> None:
+        print()
+        print(UI.box_top())
+        print(UI.box_line(Theme.bold(title), "center"))
+        print(UI.box_bottom())
 
 
 class BayesianCLI:
     """Interactive command-line interface for Bayesian calculations."""
+
+    VERSION = "1.0.0"
 
     def __init__(self):
         """Initialize the CLI with a calculator instance."""
@@ -24,322 +126,351 @@ class BayesianCLI:
 
         while self.running:
             self.print_menu()
-            choice = self.get_input("\nEnter your choice (1-8): ")
+            choice = self.get_input(f"\n  {Theme.accent('>')} ").strip()
 
-            if choice == "1":
-                self.basic_bayes_theorem()
-            elif choice == "2":
-                self.bayes_with_complement()
-            elif choice == "3":
-                self.multiple_hypotheses()
-            elif choice == "4":
-                self.sequential_update()
-            elif choice == "5":
-                self.probability_odds_conversion()
-            elif choice == "6":
-                self.bayes_factor_calculation()
-            elif choice == "7":
-                self.show_examples()
-            elif choice == "8":
-                self.running = False
-                print("\nThank you for using Bayesian Calculator!")
+            actions = {
+                "1": self.basic_bayes_theorem,
+                "2": self.bayes_with_complement,
+                "3": self.multiple_hypotheses,
+                "4": self.sequential_update,
+                "5": self.probability_odds_conversion,
+                "6": self.bayes_factor_calculation,
+                "7": self.show_examples,
+                "8": self.exit_app,
+            }
+
+            action = actions.get(choice)
+            if action:
+                action()
             else:
-                print("\nInvalid choice. Please try again.")
+                print(f"\n  {Theme.error('Invalid choice.')} Please enter 1-8.")
+
+    def exit_app(self):
+        """Exit the application gracefully."""
+        self.running = False
+        print()
+        print(UI.divider_light())
+        print(f"\n  {Theme.dim('Thanks for using Bayesian Calculator.')}\n")
 
     def print_header(self):
         """Print the application header."""
-        print("\n" + "=" * 70)
-        print(" " * 20 + "BAYESIAN CALCULATOR")
-        print("=" * 70)
-        print("\nPerform Bayesian probability calculations with ease!")
+        print()
+        print(UI.box_top())
+        print(UI.box_line())
+        print(UI.box_line(Theme.bold("Bayesian Calculator"), "center"))
+        print(UI.box_line(Theme.dim(f"v{self.VERSION}"), "center"))
+        print(UI.box_line())
+        print(UI.box_bottom())
+        print()
+        bayes_msg = "Probability calculations powered by Bayes' theorem"
+        print(f"  {Theme.dim(bayes_msg)}")
 
     def print_menu(self):
         """Print the main menu."""
-        print("\n" + "-" * 70)
-        print("MAIN MENU")
-        print("-" * 70)
-        print("1. Basic Bayes' Theorem (with known marginal)")
-        print("2. Bayes' Theorem (auto-calculate marginal)")
-        print("3. Multiple Hypotheses")
-        print("4. Sequential Bayesian Update")
-        print("5. Probability/Odds Conversion")
-        print("6. Bayes Factor")
-        print("7. Show Examples")
-        print("8. Exit")
+        print()
+        print(UI.divider_light())
+        print()
+
+        options = [
+            ("1", "Basic Bayes' theorem"),
+            ("2", "Auto-calculate marginal"),
+            ("3", "Multiple hypotheses"),
+            ("4", "Sequential update"),
+            ("5", "Probability/odds conversion"),
+            ("6", "Bayes factor"),
+            ("7", "View examples"),
+            ("8", "Exit"),
+        ]
+
+        for num, label in options:
+            if num == "8":
+                print(f"  {Theme.dim(num + '.')} {Theme.dim(label)}")
+            else:
+                print(f"  {Theme.accent(num + '.')} {label}")
+
+    def print_result_box(self, title: str, results: list):
+        """Print a formatted result box."""
+        print()
+        print(UI.box_top())
+        print(UI.box_line(Theme.success(title), "center"))
+        print(UI.box_divider())
+        for label, value in results:
+            line = f"{label}: {Theme.highlight(value)}"
+            print(UI.box_line(line))
+        print(UI.box_bottom())
 
     def basic_bayes_theorem(self):
         """Calculate using basic Bayes' theorem."""
-        print("\n" + "=" * 70)
-        print("BASIC BAYES' THEOREM")
-        print("=" * 70)
-        print("\nFormula: P(A|B) = P(B|A) × P(A) / P(B)")
-        print("\nYou can enter probabilities as decimals (0.5) or percentages (50%)")
+        UI.section_header("Basic Bayes' Theorem")
+
+        print()
+        print(f"  {Theme.dim('P(A|B) = P(B|A) × P(A) / P(B)')}")
+        print()
+        print(f"  {Theme.dim('Enter probabilities as decimals (0.5) or percentages (50%)')}")
 
         try:
-            prior = self.get_probability("\nEnter P(A) - Prior probability: ")
-            likelihood = self.get_probability("Enter P(B|A) - Likelihood: ")
-            marginal = self.get_probability("Enter P(B) - Marginal probability: ")
+            prior = self.get_probability("\n  P(A) prior probability: ")
+            likelihood = self.get_probability("  P(B|A) likelihood: ")
+            marginal = self.get_probability("  P(B) marginal: ")
 
             posterior = self.calculator.bayes_theorem(prior, likelihood, marginal)
 
-            print("\n" + "-" * 70)
-            print("RESULT")
-            print("-" * 70)
-            print(f"P(A|B) = {self.calculator.format_result(posterior)}")
-            print(f"P(A|B) = {self.calculator.format_result(posterior, as_percentage=True, decimal_places=2)}")
-            print("-" * 70)
+            self.print_result_box("Result", [
+                ("P(A|B)", self.calculator.format_result(posterior)),
+                ("As percentage", self.calculator.format_result(posterior, as_percentage=True, decimal_places=2)),
+            ])
 
         except ValueError as e:
-            print(f"\nError: {e}")
+            print(f"\n  {Theme.error('Error:')} {e}")
         except KeyboardInterrupt:
-            print("\n\nOperation cancelled.")
+            print(f"\n\n  {Theme.dim('Cancelled.')}")
 
     def bayes_with_complement(self):
         """Calculate Bayes' theorem with automatic marginal calculation."""
-        print("\n" + "=" * 70)
-        print("BAYES' THEOREM (AUTO-CALCULATE MARGINAL)")
-        print("=" * 70)
-        print("\nFormula: P(A|B) = P(B|A) × P(A) / [P(B|A)×P(A) + P(B|~A)×P(~A)]")
-        print("\nYou can enter probabilities as decimals (0.5) or percentages (50%)")
+        UI.section_header("Bayes' Theorem (Auto-Marginal)")
+
+        print()
+        print(f"  {Theme.dim('The marginal P(B) will be calculated automatically')}")
+        print(f"  {Theme.dim('using the law of total probability.')}")
 
         try:
-            prior = self.get_probability("\nEnter P(A) - Prior probability: ")
-            likelihood = self.get_probability("Enter P(B|A) - Likelihood given A: ")
-            likelihood_comp = self.get_probability("Enter P(B|~A) - Likelihood given NOT A: ")
+            prior = self.get_probability("\n  P(A) prior: ")
+            likelihood = self.get_probability("  P(B|A) likelihood if A: ")
+            likelihood_comp = self.get_probability("  P(B|~A) likelihood if not A: ")
 
             marginal = self.calculator.marginal_probability(prior, likelihood, likelihood_comp)
             posterior = self.calculator.bayes_theorem_with_complement(
                 prior, likelihood, likelihood_comp
             )
 
-            print("\n" + "-" * 70)
-            print("RESULTS")
-            print("-" * 70)
-            print(f"P(B) - Marginal = {self.calculator.format_result(marginal, as_percentage=True, decimal_places=2)}")
-            print(f"P(A|B) - Posterior = {self.calculator.format_result(posterior)}")
-            print(f"P(A|B) - Posterior = {self.calculator.format_result(posterior, as_percentage=True, decimal_places=2)}")
-            print("-" * 70)
+            self.print_result_box("Results", [
+                ("Marginal P(B)", self.calculator.format_result(marginal, as_percentage=True, decimal_places=2)),
+                ("Posterior P(A|B)", self.calculator.format_result(posterior)),
+                ("As percentage", self.calculator.format_result(posterior, as_percentage=True, decimal_places=2)),
+            ])
 
         except ValueError as e:
-            print(f"\nError: {e}")
+            print(f"\n  {Theme.error('Error:')} {e}")
         except KeyboardInterrupt:
-            print("\n\nOperation cancelled.")
+            print(f"\n\n  {Theme.dim('Cancelled.')}")
 
     def multiple_hypotheses(self):
         """Calculate posteriors for multiple hypotheses."""
-        print("\n" + "=" * 70)
-        print("MULTIPLE HYPOTHESES")
-        print("=" * 70)
-        print("\nCalculate posterior probabilities for multiple mutually exclusive")
-        print("hypotheses given some evidence.")
+        UI.section_header("Multiple Hypotheses")
+
+        print()
+        print(f"  {Theme.dim('Calculate posteriors for mutually exclusive hypotheses.')}")
 
         try:
-            num_hypotheses = self.get_integer("\nHow many hypotheses? ", min_val=2, max_val=20)
+            num = self.get_integer("\n  Number of hypotheses (2-20): ", min_val=2, max_val=20)
 
             priors = []
             likelihoods = []
 
-            print("\nEnter prior probabilities (must sum to 1.0):")
-            for i in range(num_hypotheses):
-                prior = self.get_probability(f"  Hypothesis {i+1} - P(H{i+1}): ")
+            print(f"\n  {Theme.dim('Enter prior probabilities (should sum to 1.0):')}")
+            for i in range(num):
+                prior = self.get_probability(f"    H{i+1} prior: ")
                 priors.append(prior)
 
             prior_sum = sum(priors)
             if abs(prior_sum - 1.0) > 0.001:
-                print(f"\nWarning: Priors sum to {prior_sum}, normalizing to 1.0...")
+                print(f"\n  {Theme.dim(f'Note: priors sum to {prior_sum:.3f}, normalizing...')}")
                 priors = [p / prior_sum for p in priors]
 
-            print("\nEnter likelihoods of evidence for each hypothesis:")
-            for i in range(num_hypotheses):
-                likelihood = self.get_probability(f"  Hypothesis {i+1} - P(E|H{i+1}): ")
+            print(f"\n  {Theme.dim('Enter likelihoods P(E|H) for each hypothesis:')}")
+            for i in range(num):
+                likelihood = self.get_probability(f"    H{i+1} likelihood: ")
                 likelihoods.append(likelihood)
 
             posteriors = self.calculator.bayes_multiple_hypotheses(priors, likelihoods)
 
-            print("\n" + "-" * 70)
-            print("RESULTS - POSTERIOR PROBABILITIES")
-            print("-" * 70)
+            print()
+            print(UI.box_top())
+            print(UI.box_line(Theme.success("Posterior Probabilities"), "center"))
+            print(UI.box_divider())
+
             for i, (prior, posterior) in enumerate(zip(priors, posteriors)):
-                print(f"Hypothesis {i+1}:")
-                print(f"  Prior: {self.calculator.format_result(prior, as_percentage=True, decimal_places=2)}")
-                print(f"  Posterior: {self.calculator.format_result(posterior, as_percentage=True, decimal_places=2)}")
-            print("-" * 70)
+                prior_str = self.calculator.format_result(prior, as_percentage=True, decimal_places=1)
+                post_str = self.calculator.format_result(posterior, as_percentage=True, decimal_places=2)
+                line = f"H{i+1}: {prior_str} {Theme.dim('->')} {Theme.highlight(post_str)}"
+                print(UI.box_line(line))
+
+            print(UI.box_bottom())
 
         except ValueError as e:
-            print(f"\nError: {e}")
+            print(f"\n  {Theme.error('Error:')} {e}")
         except KeyboardInterrupt:
-            print("\n\nOperation cancelled.")
+            print(f"\n\n  {Theme.dim('Cancelled.')}")
 
     def sequential_update(self):
         """Perform sequential Bayesian updates."""
-        print("\n" + "=" * 70)
-        print("SEQUENTIAL BAYESIAN UPDATE")
-        print("=" * 70)
-        print("\nUpdate your beliefs sequentially as new evidence arrives.")
-        print("Each posterior becomes the prior for the next piece of evidence.")
+        UI.section_header("Sequential Update")
+
+        print()
+        print(f"  {Theme.dim('Update beliefs as new evidence arrives.')}")
+        print(f"  {Theme.dim('Each posterior becomes the next prior.')}")
 
         try:
-            initial_prior = self.get_probability("\nEnter initial prior probability: ")
-            num_updates = self.get_integer("How many pieces of evidence? ", min_val=1, max_val=10)
+            initial = self.get_probability("\n  Initial prior: ")
+            num = self.get_integer("  Number of evidence pieces (1-10): ", min_val=1, max_val=10)
 
             likelihoods = []
-            likelihood_complements = []
+            complements = []
 
-            for i in range(num_updates):
-                print(f"\nEvidence {i+1}:")
-                likelihood = self.get_probability("  P(E|H) - Likelihood given hypothesis: ")
-                likelihood_comp = self.get_probability("  P(E|~H) - Likelihood given NOT hypothesis: ")
-                likelihoods.append(likelihood)
-                likelihood_complements.append(likelihood_comp)
+            for i in range(num):
+                print(f"\n  {Theme.dim(f'Evidence {i+1}:')}")
+                l = self.get_probability(f"    P(E|H) if hypothesis true: ")
+                c = self.get_probability(f"    P(E|~H) if hypothesis false: ")
+                likelihoods.append(l)
+                complements.append(c)
 
-            posteriors = self.calculator.sequential_update(
-                initial_prior, likelihoods, likelihood_complements
-            )
+            posteriors = self.calculator.sequential_update(initial, likelihoods, complements)
 
-            print("\n" + "-" * 70)
-            print("RESULTS - SEQUENTIAL UPDATES")
-            print("-" * 70)
-            print(f"Initial prior: {self.calculator.format_result(initial_prior, as_percentage=True, decimal_places=2)}")
-            for i, posterior in enumerate(posteriors):
-                print(f"After evidence {i+1}: {self.calculator.format_result(posterior, as_percentage=True, decimal_places=2)}")
-            print("-" * 70)
+            print()
+            print(UI.box_top())
+            print(UI.box_line(Theme.success("Belief Updates"), "center"))
+            print(UI.box_divider())
+
+            init_str = self.calculator.format_result(initial, as_percentage=True, decimal_places=2)
+            print(UI.box_line(f"Start: {Theme.highlight(init_str)}"))
+
+            for i, post in enumerate(posteriors):
+                post_str = self.calculator.format_result(post, as_percentage=True, decimal_places=2)
+                print(UI.box_line(f"After E{i+1}: {Theme.highlight(post_str)}"))
+
+            print(UI.box_bottom())
 
         except ValueError as e:
-            print(f"\nError: {e}")
+            print(f"\n  {Theme.error('Error:')} {e}")
         except KeyboardInterrupt:
-            print("\n\nOperation cancelled.")
+            print(f"\n\n  {Theme.dim('Cancelled.')}")
 
     def probability_odds_conversion(self):
         """Convert between probability and odds."""
-        print("\n" + "=" * 70)
-        print("PROBABILITY/ODDS CONVERSION")
-        print("=" * 70)
-        print("\n1. Convert Probability to Odds")
-        print("2. Convert Odds to Probability")
+        UI.section_header("Probability / Odds Conversion")
 
-        choice = self.get_input("\nChoose conversion (1 or 2): ")
+        print()
+        print(f"  {Theme.accent('1.')} Probability to odds")
+        print(f"  {Theme.accent('2.')} Odds to probability")
+
+        choice = self.get_input(f"\n  {Theme.accent('>')} ").strip()
 
         try:
             if choice == "1":
-                prob = self.get_probability("\nEnter probability: ")
+                prob = self.get_probability("\n  Enter probability: ")
                 odds = self.calculator.probability_to_odds(prob)
-                print(f"\nProbability {self.calculator.format_result(prob, as_percentage=True, decimal_places=2)} = Odds of {odds:.4f}:1")
+                prob_str = self.calculator.format_result(prob, as_percentage=True, decimal_places=2)
+
+                self.print_result_box("Conversion", [
+                    ("Probability", prob_str),
+                    ("Odds", f"{odds:.4f} : 1"),
+                ])
 
             elif choice == "2":
-                odds_input = self.get_input("\nEnter odds (e.g., '3' for 3:1): ")
-                odds = float(odds_input)
+                odds_str = self.get_input("\n  Enter odds (e.g., 3 for 3:1): ")
+                odds = float(odds_str)
                 prob = self.calculator.odds_to_probability(odds)
-                print(f"\nOdds {odds}:1 = Probability {self.calculator.format_result(prob, as_percentage=True, decimal_places=2)}")
+                prob_str = self.calculator.format_result(prob, as_percentage=True, decimal_places=2)
+
+                self.print_result_box("Conversion", [
+                    ("Odds", f"{odds} : 1"),
+                    ("Probability", prob_str),
+                ])
 
             else:
-                print("\nInvalid choice.")
+                print(f"\n  {Theme.error('Invalid choice.')}")
 
         except ValueError as e:
-            print(f"\nError: {e}")
+            print(f"\n  {Theme.error('Error:')} {e}")
         except KeyboardInterrupt:
-            print("\n\nOperation cancelled.")
+            print(f"\n\n  {Theme.dim('Cancelled.')}")
 
     def bayes_factor_calculation(self):
         """Calculate Bayes factor."""
-        print("\n" + "=" * 70)
-        print("BAYES FACTOR")
-        print("=" * 70)
-        print("\nThe Bayes factor compares the likelihood of evidence under two hypotheses.")
-        print("BF > 1 favors H1, BF < 1 favors H2, BF = 1 means equal support")
+        UI.section_header("Bayes Factor")
+
+        print()
+        print(f"  {Theme.dim('Compare evidence strength between two hypotheses.')}")
+        print(f"  {Theme.dim('BF > 1 favors H1, BF < 1 favors H2')}")
 
         try:
-            likelihood_h1 = self.get_probability("\nEnter P(E|H1) - Likelihood under hypothesis 1: ")
-            likelihood_h2 = self.get_probability("Enter P(E|H2) - Likelihood under hypothesis 2: ")
+            l1 = self.get_probability("\n  P(E|H1) likelihood under H1: ")
+            l2 = self.get_probability("  P(E|H2) likelihood under H2: ")
 
-            bf = self.calculator.bayes_factor(likelihood_h1, likelihood_h2)
+            bf = self.calculator.bayes_factor(l1, l2)
 
-            print("\n" + "-" * 70)
-            print("RESULT")
-            print("-" * 70)
-            print(f"Bayes Factor (BF) = {bf:.4f}")
-
+            # Interpretation based on Jeffreys' scale
             if bf > 100:
-                interpretation = "Decisive evidence for H1"
+                interpretation = "Decisive for H1"
             elif bf > 30:
-                interpretation = "Very strong evidence for H1"
+                interpretation = "Very strong for H1"
             elif bf > 10:
-                interpretation = "Strong evidence for H1"
+                interpretation = "Strong for H1"
             elif bf > 3:
-                interpretation = "Substantial evidence for H1"
+                interpretation = "Substantial for H1"
             elif bf > 1:
-                interpretation = "Weak evidence for H1"
+                interpretation = "Weak for H1"
             elif bf == 1:
-                interpretation = "No evidence either way"
+                interpretation = "No preference"
             elif bf > 1/3:
-                interpretation = "Weak evidence for H2"
+                interpretation = "Weak for H2"
             elif bf > 1/10:
-                interpretation = "Substantial evidence for H2"
+                interpretation = "Substantial for H2"
             elif bf > 1/30:
-                interpretation = "Strong evidence for H2"
+                interpretation = "Strong for H2"
             elif bf > 1/100:
-                interpretation = "Very strong evidence for H2"
+                interpretation = "Very strong for H2"
             else:
-                interpretation = "Decisive evidence for H2"
+                interpretation = "Decisive for H2"
 
-            print(f"Interpretation: {interpretation}")
-            print("-" * 70)
+            self.print_result_box("Bayes Factor", [
+                ("BF", f"{bf:.4f}"),
+                ("Interpretation", interpretation),
+            ])
 
         except ValueError as e:
-            print(f"\nError: {e}")
+            print(f"\n  {Theme.error('Error:')} {e}")
         except KeyboardInterrupt:
-            print("\n\nOperation cancelled.")
+            print(f"\n\n  {Theme.dim('Cancelled.')}")
 
     def show_examples(self):
         """Show example problems and solutions."""
-        print("\n" + "=" * 70)
-        print("EXAMPLE PROBLEMS")
-        print("=" * 70)
+        UI.section_header("Examples")
 
-        print("\nEXAMPLE 1: Medical Test")
-        print("-" * 70)
-        print("A disease affects 1% of the population (prior).")
-        print("A test is 90% accurate for positive cases (likelihood).")
-        print("The test has a 5% false positive rate (likelihood complement).")
-        print("\nQuestion: If you test positive, what's the probability you have")
-        print("the disease?")
-        print("\nSolution:")
-        print("  Prior P(Disease) = 0.01")
-        print("  Likelihood P(+|Disease) = 0.90")
-        print("  Likelihood complement P(+|Healthy) = 0.05")
+        # Medical test example
+        print()
+        print(f"  {Theme.bold('Medical Test')}")
+        print(f"  {Theme.dim('A disease affects 1% of the population.')}")
+        print(f"  {Theme.dim('Test: 90% true positive, 5% false positive.')}")
+        print()
+        print(f"  If you test positive, what\'s the probability you have it?")
 
         result = self.calculator.bayes_theorem_with_complement(0.01, 0.90, 0.05)
-        print(f"\n  Answer: {self.calculator.format_result(result, as_percentage=True, decimal_places=2)}")
+        print(f"\n  {Theme.dim('->')} {Theme.highlight(self.calculator.format_result(result, as_percentage=True, decimal_places=2))}")
 
-        print("\n\nEXAMPLE 2: The Monty Hall Problem")
-        print("-" * 70)
-        print("You choose door 1. Monty opens door 3 (showing a goat).")
-        print("Should you switch to door 2?")
-        print("\nSolution using Bayes' theorem:")
-        print("  P(Car behind door 1) initially = 1/3")
-        print("  P(Car behind door 2) initially = 1/3")
-        print("\n  After Monty opens door 3:")
+        print()
+        print(UI.divider_light())
+
+        # Monty Hall
+        print()
+        print(f"  {Theme.bold('Monty Hall Problem')}")
+        print(f"  {Theme.dim('You pick door 1. Monty opens door 3 (goat).')}")
+        print(f"  {Theme.dim('Should you switch to door 2?')}")
+
         priors = [1/3, 1/3]
-        likelihoods = [1/2, 1]  # Monty's choice probabilities
+        likelihoods = [1/2, 1]
         posteriors = self.calculator.bayes_multiple_hypotheses(priors, likelihoods)
 
-        print(f"  P(Car behind door 1) = {self.calculator.format_result(posteriors[0], as_percentage=True, decimal_places=2)}")
-        print(f"  P(Car behind door 2) = {self.calculator.format_result(posteriors[1], as_percentage=True, decimal_places=2)}")
-        print("\n  Conclusion: Yes, you should switch!")
+        print()
+        print(f"  Door 1: {Theme.highlight(self.calculator.format_result(posteriors[0], as_percentage=True, decimal_places=1))}")
+        print(f"  Door 2: {Theme.highlight(self.calculator.format_result(posteriors[1], as_percentage=True, decimal_places=1))}")
+        print()
+        print(f"  {Theme.success('Yes, switch!')} Switching doubles your odds.")
 
-        input("\nPress Enter to continue...")
+        self.get_input(f"\n  {Theme.dim('Press Enter to continue...')}")
 
     def get_probability(self, prompt: str) -> float:
-        """
-        Get a probability value from user input.
-
-        Accepts decimals (0.5) or percentages (50%).
-
-        Args:
-            prompt (str): Prompt to display to user
-
-        Returns:
-            float: Probability value between 0 and 1
-        """
+        """Get a probability value from user input."""
         while True:
             value = self.get_input(prompt).strip()
 
@@ -358,43 +489,25 @@ class BayesianCLI:
                 except ValueError:
                     pass
 
-            print("Invalid input. Enter a value between 0 and 1, or 0% and 100%.")
+            print(f"  {Theme.error('Invalid.')} Enter 0-1 or 0%-100%.")
 
     def get_integer(self, prompt: str, min_val: int = 1, max_val: int = 100) -> int:
-        """
-        Get an integer value from user input.
-
-        Args:
-            prompt (str): Prompt to display
-            min_val (int): Minimum acceptable value
-            max_val (int): Maximum acceptable value
-
-        Returns:
-            int: Integer value
-        """
+        """Get an integer value from user input."""
         while True:
             try:
                 value = int(self.get_input(prompt))
                 if min_val <= value <= max_val:
                     return value
-                print(f"Please enter a value between {min_val} and {max_val}.")
+                print(f"  {Theme.error('Out of range.')} Enter {min_val}-{max_val}.")
             except ValueError:
-                print("Please enter a valid integer.")
+                print(f"  {Theme.error('Invalid.')} Enter a whole number.")
 
     def get_input(self, prompt: str) -> str:
-        """
-        Get input from user with error handling.
-
-        Args:
-            prompt (str): Prompt to display
-
-        Returns:
-            str: User input
-        """
+        """Get input from user with error handling."""
         try:
             return input(prompt)
         except EOFError:
-            print("\n\nExiting...")
+            print(f"\n\n  {Theme.dim('Goodbye.')}")
             sys.exit(0)
 
 
@@ -404,7 +517,7 @@ def main():
         cli = BayesianCLI()
         cli.run()
     except KeyboardInterrupt:
-        print("\n\nExiting... Goodbye!")
+        print(f"\n\n  {Theme.dim('Goodbye.')}")
         sys.exit(0)
 
 

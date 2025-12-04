@@ -1,104 +1,115 @@
 # Bayesian Calculator
 
-A comprehensive Python-based calculator for Bayesian probability calculations implementing Bayes' theorem and related statistical computations.
+A Python calculator for Bayesian probability calculations. Clean terminal interface with optional color support.
 
 ## Features
 
-- **Bayes' Theorem Calculator**: Calculate posterior probabilities using Bayes' theorem
-- **Multiple Event Support**: Handle calculations with multiple hypotheses
-- **Interactive CLI**: User-friendly command-line interface
-- **Flexible Input**: Support for probabilities as decimals or percentages
+- **Bayes' Theorem** — Calculate posterior probabilities
+- **Multiple Hypotheses** — Handle mutually exclusive hypotheses
+- **Sequential Updates** — Chain evidence for evolving beliefs
+- **Bayes Factor** — Compare hypothesis strength
+- **Probability/Odds Conversion** — Convert between formats
+
+## Quick Start
+
+```bash
+# Run interactive CLI
+python cli.py
+
+# Run examples
+python examples.py
+
+# Run tests
+python -m unittest test_bayesian_calculator
+```
 
 ## Installation
 
 ```bash
 git clone <repository-url>
 cd Bayesian_Calculator
-pip install -r requirements.txt
+
+# Optional: Install colorama for colored output
+pip install colorama
 ```
 
 ## Usage
 
-### Command Line Interface
-
-Run the interactive calculator:
+### Interactive CLI
 
 ```bash
 python cli.py
 ```
 
-### As a Python Module
+The CLI provides a menu-driven interface for all calculations.
+
+### As a Module
 
 ```python
 from bayesian_calculator import BayesianCalculator
 
-# Create calculator instance
 calc = BayesianCalculator()
 
-# Calculate posterior probability
-# P(A|B) = P(B|A) * P(A) / P(B)
+# Basic Bayes' theorem
 posterior = calc.bayes_theorem(
-    prior=0.01,        # P(A) - Prior probability
-    likelihood=0.90,   # P(B|A) - Likelihood
-    marginal=0.05      # P(B) - Marginal probability
+    prior=0.01,
+    likelihood=0.90,
+    marginal=0.0585
 )
 
-print(f"Posterior probability: {posterior}")
-```
+# With automatic marginal calculation
+posterior = calc.bayes_theorem_with_complement(
+    prior=0.01,
+    likelihood=0.90,
+    likelihood_complement=0.05
+)
 
-## Bayes' Theorem
-
-The calculator implements Bayes' theorem:
-
-```
-P(A|B) = [P(B|A) × P(A)] / P(B)
-```
-
-Where:
-- **P(A|B)**: Posterior probability - Probability of A given B is true
-- **P(B|A)**: Likelihood - Probability of B given A is true
-- **P(A)**: Prior probability - Initial probability of A
-- **P(B)**: Marginal probability - Total probability of B
-
-## Examples
-
-### Medical Test Example
-
-A disease affects 1% of the population. A test for the disease is 90% accurate (true positive rate) and has a 5% false positive rate.
-
-If a person tests positive, what's the probability they actually have the disease?
-
-```python
-from bayesian_calculator import BayesianCalculator
-
-calc = BayesianCalculator()
-
-# P(Disease) = 0.01
-prior = 0.01
-
-# P(Positive|Disease) = 0.90
-likelihood = 0.90
-
-# P(Positive) = P(Positive|Disease)*P(Disease) + P(Positive|No Disease)*P(No Disease)
-# P(Positive) = 0.90*0.01 + 0.05*0.99 = 0.0585
-marginal = 0.0585
-
-posterior = calc.bayes_theorem(prior, likelihood, marginal)
-print(f"Probability of having disease given positive test: {posterior:.2%}")
+print(calc.format_result(posterior, as_percentage=True))
 # Output: 15.38%
 ```
 
-### Using the helper method to calculate marginal probability
+## Example: Medical Testing
+
+A disease affects 1% of the population. A test is 90% accurate with a 5% false positive rate. If you test positive, what's the probability you have it?
 
 ```python
-# The calculator can compute marginal probability for you
-posterior = calc.bayes_theorem_with_complement(
-    prior=0.01,                    # P(Disease)
-    likelihood=0.90,               # P(Positive|Disease)
-    likelihood_complement=0.05     # P(Positive|No Disease)
+from bayesian_calculator import BayesianCalculator
+
+calc = BayesianCalculator()
+result = calc.bayes_theorem_with_complement(
+    prior=0.01,
+    likelihood=0.90,
+    likelihood_complement=0.05
 )
+
+print(f"Probability: {calc.format_result(result, as_percentage=True)}")
+# Output: 15.38%
 ```
+
+Only ~15% — base rates matter.
+
+## API Reference
+
+### BayesianCalculator
+
+| Method | Description |
+|--------|-------------|
+| `bayes_theorem(prior, likelihood, marginal)` | Basic Bayes' theorem |
+| `bayes_theorem_with_complement(prior, likelihood, likelihood_complement)` | Auto-calculates marginal |
+| `marginal_probability(prior, likelihood, likelihood_complement)` | Law of total probability |
+| `bayes_multiple_hypotheses(priors, likelihoods)` | Multiple hypothesis posteriors |
+| `sequential_update(initial_prior, likelihoods, complements)` | Chain evidence updates |
+| `bayes_factor(likelihood_h1, likelihood_h2)` | Compare hypotheses |
+| `probability_to_odds(probability)` | Convert to odds |
+| `odds_to_probability(odds)` | Convert to probability |
+| `format_result(probability, as_percentage, decimal_places)` | Format output |
+
+## Requirements
+
+- Python 3.7+
+- No external dependencies for core functionality
+- Optional: `colorama` for colored terminal output
 
 ## License
 
-MIT License
+MIT
