@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bayesian Calculator</title>
+    <style>
+        :root {
+            --bg: #fafafa;
+            --surface: #ffffff;
+            --text: #1a1a1a;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --success: #059669;
+            --error: #dc2626;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0f0f0f;
+                --surface: #1a1a1a;
+                --text: #f5f5f5;
+                --text-muted: #9ca3af;
+                --border: #2d2d2d;
+                --accent: #3b82f6;
+                --accent-hover: #2563eb;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.25rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab {
+            padding: 0.75rem 1rem;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.875rem;
+            white-space: nowrap;
+            border-bottom: 2px solid transparent;
+            transition: color 0.2s, border-color 0.2s;
+        }
+
+        .tab:hover {
+            color: var(--text);
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .panel {
+            display: none;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .card h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .card p {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+
+        .formula {
+            font-family: 'Georgia', serif;
+            font-style: italic;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 1.25rem;
+            padding: 0.75rem;
+            background: var(--bg);
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .field {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.375rem;
+        }
+
+        label span {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        input[type="number"],
+        input[type="text"] {
+            width: 100%;
+            padding: 0.625rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+            background: var(--surface);
+            color: var(--text);
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        input::placeholder {
+            color: var(--text-muted);
+        }
+
+        button.primary {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9375rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button.primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .result {
+            margin-top: 1.25rem;
+            padding: 1rem;
+            background: var(--bg);
+            border-radius: 6px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result-label {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .result-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--success);
+        }
+
+        .result-detail {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        .error {
+            color: var(--error);
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .example {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .example h3 {
+            font-size: 0.9375rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .example p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+        }
+
+        .example .answer {
+            font-weight: 600;
+            color: var(--success);
+        }
+
+        .hypothesis-row {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+            align-items: center;
+        }
+
+        .hypothesis-row label {
+            min-width: 2.5rem;
+            margin-bottom: 0;
+        }
+
+        .hypothesis-row input {
+            flex: 1;
+        }
+
+        .add-btn {
+            background: none;
+            border: 1px dashed var(--border);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.875rem;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        .add-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .results-table {
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        .results-table td {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .results-table td:last-child {
+            text-align: right;
+            font-weight: 600;
+            color: var(--success);
+        }
+
+        footer {
+            text-align: center;
+            padding-top: 2rem;
+            color: var(--text-muted);
+            font-size: 0.8125rem;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 1.5rem 1rem;
+            }
+
+            .tabs {
+                gap: 0;
+            }
+
+            .tab {
+                padding: 0.625rem 0.75rem;
+                font-size: 0.8125rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Bayesian Calculator</h1>
+            <p class="subtitle">Probability calculations powered by Bayes' theorem</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="basic">Basic</button>
+            <button class="tab" data-tab="auto">Auto-Marginal</button>
+            <button class="tab" data-tab="multiple">Multiple</button>
+            <button class="tab" data-tab="sequential">Sequential</button>
+            <button class="tab" data-tab="factor">Bayes Factor</button>
+            <button class="tab" data-tab="examples">Examples</button>
+        </div>
+
+        <!-- Basic Bayes' Theorem -->
+        <div id="basic" class="panel active">
+            <div class="card">
+                <h2>Basic Bayes' Theorem</h2>
+                <p>Calculate posterior probability with known marginal.</p>
+                <div class="formula">P(A|B) = P(B|A) × P(A) / P(B)</div>
+
+                <div class="field">
+                    <label>P(A) <span>— Prior probability</span></label>
+                    <input type="number" id="basic-prior" placeholder="0.01" step="0.01" min="0" max="1">
+                </div>
+                <div class="field">
+                    <label>P(B|A) <span>— Likelihood</span></label>
+                    <input type="number" id="basic-likelihood" placeholder="0.90" step="0.01" min="0" max="1">
+                </div>
+                <div class="field">
+                    <label>P(B) <span>— Marginal probability</span></label>
+                    <input type="number" id="basic-marginal" placeholder="0.0585" step="0.0001" min="0" max="1">
+                </div>
+
+                <button class="primary" onclick="calculateBasic()">Calculate</button>
+
+                <div class="error" id="basic-error"></div>
+                <div class="result" id="basic-result">
+                    <div class="result-label">Posterior P(A|B)</div>
+                    <div class="result-value" id="basic-value"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Auto-Calculate Marginal -->
+        <div id="auto" class="panel">
+            <div class="card">
+                <h2>Bayes' Theorem (Auto-Marginal)</h2>
+                <p>Marginal probability calculated automatically using the law of total probability.</p>
+                <div class="formula">P(A|B) = P(B|A) × P(A) / [P(B|A)×P(A) + P(B|¬A)×P(¬A)]</div>
+
+                <div class="field">
+                    <label>P(A) <span>— Prior probability</span></label>
+                    <input type="number" id="auto-prior" placeholder="0.01" step="0.01" min="0" max="1">
+                </div>
+                <div class="field">
+                    <label>P(B|A) <span>— Likelihood if A</span></label>
+                    <input type="number" id="auto-likelihood" placeholder="0.90" step="0.01" min="0" max="1">
+                </div>
+                <div class="field">
+                    <label>P(B|¬A) <span>— Likelihood if not A</span></label>
+                    <input type="number" id="auto-complement" placeholder="0.05" step="0.01" min="0" max="1">
+                </div>
+
+                <button class="primary" onclick="calculateAuto()">Calculate</button>
+
+                <div class="error" id="auto-error"></div>
+                <div class="result" id="auto-result">
+                    <div class="result-label">Posterior P(A|B)</div>
+                    <div class="result-value" id="auto-value"></div>
+                    <div class="result-detail">Marginal P(B): <span id="auto-marginal-value"></span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Multiple Hypotheses -->
+        <div id="multiple" class="panel">
+            <div class="card">
+                <h2>Multiple Hypotheses</h2>
+                <p>Calculate posteriors for mutually exclusive hypotheses.</p>
+
+                <div id="hypotheses-container">
+                    <div class="hypothesis-row">
+                        <label>H1</label>
+                        <input type="number" class="hyp-prior" placeholder="Prior" step="0.01" min="0" max="1">
+                        <input type="number" class="hyp-likelihood" placeholder="Likelihood" step="0.01" min="0" max="1">
+                    </div>
+                    <div class="hypothesis-row">
+                        <label>H2</label>
+                        <input type="number" class="hyp-prior" placeholder="Prior" step="0.01" min="0" max="1">
+                        <input type="number" class="hyp-likelihood" placeholder="Likelihood" step="0.01" min="0" max="1">
+                    </div>
+                </div>
+
+                <button class="add-btn" onclick="addHypothesis()">+ Add hypothesis</button>
+                <button class="primary" onclick="calculateMultiple()">Calculate</button>
+
+                <div class="error" id="multiple-error"></div>
+                <div class="result" id="multiple-result">
+                    <div class="result-label">Posterior Probabilities</div>
+                    <table class="results-table" id="multiple-table"></table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sequential Update -->
+        <div id="sequential" class="panel">
+            <div class="card">
+                <h2>Sequential Update</h2>
+                <p>Update beliefs as new evidence arrives. Each posterior becomes the next prior.</p>
+
+                <div class="field">
+                    <label>Initial Prior</label>
+                    <input type="number" id="seq-prior" placeholder="0.50" step="0.01" min="0" max="1">
+                </div>
+
+                <div id="evidence-container">
+                    <div class="hypothesis-row">
+                        <label>E1</label>
+                        <input type="number" class="ev-likelihood" placeholder="P(E|H)" step="0.01" min="0" max="1">
+                        <input type="number" class="ev-complement" placeholder="P(E|¬H)" step="0.01" min="0" max="1">
+                    </div>
+                </div>
+
+                <button class="add-btn" onclick="addEvidence()">+ Add evidence</button>
+                <button class="primary" onclick="calculateSequential()">Calculate</button>
+
+                <div class="error" id="sequential-error"></div>
+                <div class="result" id="sequential-result">
+                    <div class="result-label">Belief Updates</div>
+                    <table class="results-table" id="sequential-table"></table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bayes Factor -->
+        <div id="factor" class="panel">
+            <div class="card">
+                <h2>Bayes Factor</h2>
+                <p>Compare evidence strength between two hypotheses. BF > 1 favors H1, BF < 1 favors H2.</p>
+
+                <div class="field">
+                    <label>P(E|H1) <span>— Likelihood under H1</span></label>
+                    <input type="number" id="bf-h1" placeholder="0.70" step="0.01" min="0" max="1">
+                </div>
+                <div class="field">
+                    <label>P(E|H2) <span>— Likelihood under H2</span></label>
+                    <input type="number" id="bf-h2" placeholder="0.30" step="0.01" min="0" max="1">
+                </div>
+
+                <button class="primary" onclick="calculateBayesFactor()">Calculate</button>
+
+                <div class="error" id="factor-error"></div>
+                <div class="result" id="factor-result">
+                    <div class="result-label">Bayes Factor</div>
+                    <div class="result-value" id="factor-value"></div>
+                    <div class="result-detail" id="factor-interpretation"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Examples -->
+        <div id="examples" class="panel">
+            <div class="example">
+                <h3>Medical Test</h3>
+                <p>A disease affects 1% of the population. Test is 90% accurate with 5% false positive rate. If you test positive, what's the probability you have it?</p>
+                <p class="answer">→ 15.38%</p>
+            </div>
+
+            <div class="example">
+                <h3>Monty Hall Problem</h3>
+                <p>You pick door 1. Host opens door 3 (goat). Should you switch to door 2?</p>
+                <p>Door 1: 33.3% → Door 2: 66.7%</p>
+                <p class="answer">Yes, switch! Doubles your odds.</p>
+            </div>
+
+            <div class="example">
+                <h3>Spam Detection</h3>
+                <p>30% of emails are spam. "FREE" appears in 80% of spam, 5% of legitimate. If email contains "FREE"?</p>
+                <p class="answer">→ 87.27% spam</p>
+            </div>
+
+            <div class="example">
+                <h3>Drug Testing</h3>
+                <p>2% use drugs. Test is 95% sensitive with 3% false positive. Positive test means?</p>
+                <p class="answer">→ 39.34% actually use drugs</p>
+            </div>
+        </div>
+
+        <footer>
+            Bayesian Calculator v1.0.0
+        </footer>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        function showError(id, message) {
+            const el = document.getElementById(id);
+            el.textContent = message;
+            el.classList.add('show');
+        }
+
+        function hideError(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+
+        function showResult(id) {
+            document.getElementById(id).classList.add('show');
+        }
+
+        function formatPercent(value, decimals = 2) {
+            return (value * 100).toFixed(decimals) + '%';
+        }
+
+        function validateProbability(value, name) {
+            if (isNaN(value) || value < 0 || value > 1) {
+                throw new Error(`${name} must be between 0 and 1`);
+            }
+            return value;
+        }
+
+        // Basic Bayes' Theorem
+        function calculateBasic() {
+            hideError('basic-error');
+            try {
+                const prior = validateProbability(parseFloat(document.getElementById('basic-prior').value), 'Prior');
+                const likelihood = validateProbability(parseFloat(document.getElementById('basic-likelihood').value), 'Likelihood');
+                const marginal = validateProbability(parseFloat(document.getElementById('basic-marginal').value), 'Marginal');
+
+                if (marginal === 0) throw new Error('Marginal cannot be zero');
+
+                const posterior = (likelihood * prior) / marginal;
+                document.getElementById('basic-value').textContent = formatPercent(posterior);
+                showResult('basic-result');
+            } catch (e) {
+                showError('basic-error', e.message);
+            }
+        }
+
+        // Auto-Calculate Marginal
+        function calculateAuto() {
+            hideError('auto-error');
+            try {
+                const prior = validateProbability(parseFloat(document.getElementById('auto-prior').value), 'Prior');
+                const likelihood = validateProbability(parseFloat(document.getElementById('auto-likelihood').value), 'Likelihood');
+                const complement = validateProbability(parseFloat(document.getElementById('auto-complement').value), 'Complement');
+
+                const marginal = (likelihood * prior) + (complement * (1 - prior));
+                const posterior = (likelihood * prior) / marginal;
+
+                document.getElementById('auto-value').textContent = formatPercent(posterior);
+                document.getElementById('auto-marginal-value').textContent = formatPercent(marginal);
+                showResult('auto-result');
+            } catch (e) {
+                showError('auto-error', e.message);
+            }
+        }
+
+        // Multiple Hypotheses
+        let hypothesisCount = 2;
+
+        function addHypothesis() {
+            hypothesisCount++;
+            const container = document.getElementById('hypotheses-container');
+            const row = document.createElement('div');
+            row.className = 'hypothesis-row';
+            row.innerHTML = `
+                <label>H${hypothesisCount}</label>
+                <input type="number" class="hyp-prior" placeholder="Prior" step="0.01" min="0" max="1">
+                <input type="number" class="hyp-likelihood" placeholder="Likelihood" step="0.01" min="0" max="1">
+            `;
+            container.appendChild(row);
+        }
+
+        function calculateMultiple() {
+            hideError('multiple-error');
+            try {
+                const priorInputs = document.querySelectorAll('.hyp-prior');
+                const likelihoodInputs = document.querySelectorAll('.hyp-likelihood');
+
+                const priors = [];
+                const likelihoods = [];
+
+                priorInputs.forEach((input, i) => {
+                    priors.push(validateProbability(parseFloat(input.value), `H${i+1} Prior`));
+                });
+
+                likelihoodInputs.forEach((input, i) => {
+                    likelihoods.push(validateProbability(parseFloat(input.value), `H${i+1} Likelihood`));
+                });
+
+                const priorSum = priors.reduce((a, b) => a + b, 0);
+                const normalizedPriors = priors.map(p => p / priorSum);
+
+                const marginal = normalizedPriors.reduce((sum, p, i) => sum + p * likelihoods[i], 0);
+                if (marginal === 0) throw new Error('Marginal is zero');
+
+                const posteriors = normalizedPriors.map((p, i) => (likelihoods[i] * p) / marginal);
+
+                const table = document.getElementById('multiple-table');
+                table.innerHTML = posteriors.map((post, i) =>
+                    `<tr><td>H${i+1}</td><td>${formatPercent(post)}</td></tr>`
+                ).join('');
+
+                showResult('multiple-result');
+            } catch (e) {
+                showError('multiple-error', e.message);
+            }
+        }
+
+        // Sequential Update
+        let evidenceCount = 1;
+
+        function addEvidence() {
+            evidenceCount++;
+            const container = document.getElementById('evidence-container');
+            const row = document.createElement('div');
+            row.className = 'hypothesis-row';
+            row.innerHTML = `
+                <label>E${evidenceCount}</label>
+                <input type="number" class="ev-likelihood" placeholder="P(E|H)" step="0.01" min="0" max="1">
+                <input type="number" class="ev-complement" placeholder="P(E|¬H)" step="0.01" min="0" max="1">
+            `;
+            container.appendChild(row);
+        }
+
+        function calculateSequential() {
+            hideError('sequential-error');
+            try {
+                let current = validateProbability(parseFloat(document.getElementById('seq-prior').value), 'Initial prior');
+
+                const likelihoodInputs = document.querySelectorAll('.ev-likelihood');
+                const complementInputs = document.querySelectorAll('.ev-complement');
+
+                const results = [`<tr><td>Initial</td><td>${formatPercent(current)}</td></tr>`];
+
+                likelihoodInputs.forEach((input, i) => {
+                    const likelihood = validateProbability(parseFloat(input.value), `E${i+1} Likelihood`);
+                    const complement = validateProbability(parseFloat(complementInputs[i].value), `E${i+1} Complement`);
+
+                    const marginal = (likelihood * current) + (complement * (1 - current));
+                    current = (likelihood * current) / marginal;
+
+                    results.push(`<tr><td>After E${i+1}</td><td>${formatPercent(current)}</td></tr>`);
+                });
+
+                document.getElementById('sequential-table').innerHTML = results.join('');
+                showResult('sequential-result');
+            } catch (e) {
+                showError('sequential-error', e.message);
+            }
+        }
+
+        // Bayes Factor
+        function calculateBayesFactor() {
+            hideError('factor-error');
+            try {
+                const h1 = validateProbability(parseFloat(document.getElementById('bf-h1').value), 'H1 Likelihood');
+                const h2 = validateProbability(parseFloat(document.getElementById('bf-h2').value), 'H2 Likelihood');
+
+                if (h2 === 0) throw new Error('H2 likelihood cannot be zero');
+
+                const bf = h1 / h2;
+                document.getElementById('factor-value').textContent = bf.toFixed(4);
+
+                let interpretation;
+                if (bf > 100) interpretation = 'Decisive evidence for H1';
+                else if (bf > 30) interpretation = 'Very strong evidence for H1';
+                else if (bf > 10) interpretation = 'Strong evidence for H1';
+                else if (bf > 3) interpretation = 'Substantial evidence for H1';
+                else if (bf > 1) interpretation = 'Weak evidence for H1';
+                else if (bf === 1) interpretation = 'No preference';
+                else if (bf > 1/3) interpretation = 'Weak evidence for H2';
+                else if (bf > 1/10) interpretation = 'Substantial evidence for H2';
+                else if (bf > 1/30) interpretation = 'Strong evidence for H2';
+                else if (bf > 1/100) interpretation = 'Very strong evidence for H2';
+                else interpretation = 'Decisive evidence for H2';
+
+                document.getElementById('factor-interpretation').textContent = interpretation;
+                showResult('factor-result');
+            } catch (e) {
+                showError('factor-error', e.message);
+            }
+        }
+    </script>
+</body>
+</html>
