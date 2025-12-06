@@ -22,7 +22,14 @@ class BayesianCalculator:
 
         Args:
             precision (int): Number of decimal places for results (default: 6)
+
+        Raises:
+            ValueError: If precision is not a non-negative integer
         """
+        if not isinstance(precision, int):
+            raise ValueError(f"Precision must be an integer, got {type(precision).__name__}")
+        if precision < 0:
+            raise ValueError(f"Precision must be non-negative, got {precision}")
         self.precision = precision
 
     def bayes_theorem(self, prior: float, likelihood: float, marginal: float) -> float:
@@ -149,11 +156,10 @@ class BayesianCalculator:
         if len(priors) != len(likelihoods):
             raise ValueError("Priors and likelihoods must have the same length")
 
-        for i, prob in enumerate(priors):
-            self._validate_probability(prob, f"Prior {i}")
-
-        for i, prob in enumerate(likelihoods):
-            self._validate_probability(prob, f"Likelihood {i}")
+        # Validate priors and likelihoods in a single pass
+        for i, (prior, likelihood) in enumerate(zip(priors, likelihoods)):
+            self._validate_probability(prior, f"Prior {i}")
+            self._validate_probability(likelihood, f"Likelihood {i}")
 
         if not self._is_close(sum(priors), 1.0):
             raise ValueError(f"Priors must sum to 1.0, got {sum(priors)}")
@@ -167,7 +173,13 @@ class BayesianCalculator:
         # Calculate posterior for each hypothesis
         posteriors = [(l * p) / marginal for p, l in zip(priors, likelihoods)]
 
-        return [round(p, self.precision) for p in posteriors]
+        # Round posteriors and ensure they sum to exactly 1.0 to avoid floating-point errors
+        rounded = [round(p, self.precision) for p in posteriors]
+        # Adjust the last value to ensure sum equals 1.0
+        total = sum(rounded[:-1])
+        rounded[-1] = round(1.0 - total, self.precision)
+
+        return rounded
 
     def odds_to_probability(self, odds: float) -> float:
         """

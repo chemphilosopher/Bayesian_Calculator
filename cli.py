@@ -318,8 +318,10 @@ class BayesianCLI:
         print("  P(Car behind door 1) initially = 1/3")
         print("  P(Car behind door 2) initially = 1/3")
         print("\n  After Monty opens door 3:")
-        priors = [1/3, 1/3]
-        likelihoods = [1/2, 1]  # Monty's choice probabilities
+        # Normalized priors: we're only considering doors 1 and 2 after door 3 is eliminated
+        # Both had equal 1/3 probability, so normalized they're 0.5 each
+        priors = [0.5, 0.5]
+        likelihoods = [0.5, 1.0]  # Monty's choice probabilities
         posteriors = self.calculator.bayes_multiple_hypotheses(priors, likelihoods)
 
         print(f"  P(Car behind door 1) = {self.calculator.format_result(posteriors[0], as_percentage=True, decimal_places=2)}")

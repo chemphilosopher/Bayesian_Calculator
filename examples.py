@@ -236,12 +236,14 @@ def monty_hall_example():
     print("After host opens door 3:")
 
     # Two hypotheses: car is behind door 1 or door 2
-    priors = [1/3, 1/3]
+    # Normalized priors: we're only considering doors 1 and 2 after door 3 is eliminated
+    # Both had equal 1/3 probability, so normalized they're 0.5 each
+    priors = [0.5, 0.5]
 
     # Likelihood that host opens door 3 given car location:
     # If car behind door 1: host randomly picks door 2 or 3 → 1/2
     # If car behind door 2: host must pick door 3 → 1
-    likelihoods = [1/2, 1]
+    likelihoods = [0.5, 1.0]
 
     posteriors = calc.bayes_multiple_hypotheses(priors, likelihoods)
 
